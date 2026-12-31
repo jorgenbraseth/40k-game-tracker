@@ -48,6 +48,7 @@ import { useWakeLock } from '@/lib/useWakeLock'
 import { CommandPointsPanel } from './CommandPointsPanel'
 import { GameConfigPicker } from './GameConfigPicker'
 import { PlayerSetupFields } from './PlayerSetupFields'
+import { TournamentGameLink } from './TournamentGameLink'
 import { PrimaryScorePanel } from './PrimaryScorePanel'
 import { SecondaryScores } from './SecondaryScores'
 
@@ -509,6 +510,7 @@ export function Scoreboard({
           Game configuration
         </button>
       )}
+      <TournamentGameLink tournament={detail.tournament} />
 
       <Sheet open={endSheetOpen} onClose={() => setEndSheetOpen(false)} title={isActive ? 'End game' : 'Change result'}>
         <div className="flex flex-col gap-3">
@@ -605,6 +607,7 @@ export function Scoreboard({
                 forceDispositions={forceDispositions.data ?? []}
                 onUpdateSetup={(patch) => updateSetup.mutate({ gamePlayerId: editing.player.id, ...patch })}
                 ladderId={detail.ladderIds[0] ?? null}
+                listLocked={Boolean(detail.tournament)}
               />
             </Sheet>
           )

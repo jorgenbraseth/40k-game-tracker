@@ -258,6 +258,69 @@ export interface Database {
         Update: Partial<Database['public']['Tables']['game_ladders']['Row']>
         Relationships: []
       }
+      tournaments: {
+        Row: {
+          id: string
+          name: string
+          created_by: string | null
+          created_at: string
+          points_limit: number
+          planned_rounds: number
+          pairing_mode: 'swiss' | 'manual'
+          current_round: number
+          started_at: string | null
+          finished_at: string | null
+        }
+        // Every write except delete goes through an RPC -- clients have no insert/update grant.
+        Insert: never
+        Update: never
+        Relationships: []
+      }
+      tournament_players: {
+        Row: {
+          tournament_id: string
+          user_id: string
+          joined_at: string
+          list_submitted_at: string | null
+          dropped_at: string | null
+        }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
+      tournament_lists: {
+        Row: {
+          tournament_id: string
+          user_id: string
+          faction_id: string
+          force_disposition_id: string
+          army_name: string | null
+          list_text: string | null
+          list_url: string | null
+          updated_at: string
+        }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
+      tournament_pairings: {
+        Row: {
+          id: string
+          tournament_id: string
+          round: number
+          table_number: number
+          player1_id: string | null
+          player2_id: string | null
+          is_bye: boolean
+          game_id: string | null
+          result: 'player1' | 'player2' | 'draw' | null
+          player1_vp: number | null
+          player2_vp: number | null
+        }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
       round_scores: {
         Row: {
           id: string
@@ -647,6 +710,79 @@ export interface Database {
       }
       cancel_game_unlock_request: {
         Args: { p_request_id: string }
+        Returns: undefined
+      }
+      create_tournament: {
+        Args: { p_name: string }
+        Returns: string
+      }
+      update_tournament: {
+        Args: {
+          p_tournament_id: string
+          p_name: string
+          p_points_limit: number
+          p_planned_rounds: number
+          p_pairing_mode: 'swiss' | 'manual'
+        }
+        Returns: undefined
+      }
+      get_tournament_invite_code: {
+        Args: { p_tournament_id: string }
+        Returns: string
+      }
+      regenerate_tournament_invite_code: {
+        Args: { p_tournament_id: string }
+        Returns: string
+      }
+      join_tournament_by_invite_code: {
+        Args: { p_code: string }
+        Returns: string
+      }
+      submit_tournament_list: {
+        Args: {
+          p_tournament_id: string
+          p_faction_id: string
+          p_force_disposition_id: string
+          p_army_name?: string | null
+          p_list_text?: string | null
+          p_list_url?: string | null
+        }
+        Returns: undefined
+      }
+      withdraw_tournament_player: {
+        Args: { p_tournament_id: string; p_user_id: string }
+        Returns: undefined
+      }
+      reinstate_tournament_player: {
+        Args: { p_tournament_id: string; p_user_id: string }
+        Returns: undefined
+      }
+      start_tournament: {
+        Args: { p_tournament_id: string }
+        Returns: undefined
+      }
+      start_tournament_round: {
+        Args: {
+          p_tournament_id: string
+          p_round: number
+          p_pairings: Array<{ player1: string; player2: string | null }>
+        }
+        Returns: undefined
+      }
+      cancel_tournament_round: {
+        Args: { p_tournament_id: string }
+        Returns: undefined
+      }
+      start_tournament_game: {
+        Args: { p_pairing_id: string }
+        Returns: string
+      }
+      report_tournament_result: {
+        Args: { p_pairing_id: string; p_player1_vp: number; p_player2_vp: number }
+        Returns: undefined
+      }
+      set_tournament_finished: {
+        Args: { p_tournament_id: string; p_finished: boolean }
         Returns: undefined
       }
     }

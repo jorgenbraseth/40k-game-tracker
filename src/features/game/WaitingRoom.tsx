@@ -20,6 +20,7 @@ import { useLadders } from '@/lib/queries/ladders'
 import { useFactions, useForceDispositions, useMission, useMissionsForPack } from '@/lib/queries/referenceData'
 import { GameConfigPicker } from './GameConfigPicker'
 import { PlayerSetupFields } from './PlayerSetupFields'
+import { TournamentGameLink } from './TournamentGameLink'
 
 export function WaitingRoom({
   detail,
@@ -108,6 +109,7 @@ export function WaitingRoom({
     return (
       <div className="flex flex-col items-center gap-8 text-center">
         <p className="rounded-full bg-veil-strong px-3 py-1 text-xs font-medium text-paper/60">Spectating</p>
+        <TournamentGameLink tournament={detail.tournament} />
 
         <div className="w-full max-w-sm rounded-2xl border border-veil-strong bg-veil p-5 text-center">
           <p className="mb-1 text-sm font-semibold text-paper/60 uppercase">Primary missions</p>
@@ -218,22 +220,27 @@ export function WaitingRoom({
 
   return (
     <div className="flex flex-col items-center gap-8 text-center">
-      <div>
-        <p className="text-sm font-medium text-paper/60">Share this code with your opponent</p>
-        <div className="mt-2 flex items-center justify-center gap-3">
-          <span className="rounded-xl bg-gold/10 px-6 py-3 text-4xl font-bold tracking-[0.3em] text-gold">
-            {detail.game.join_code}
-          </span>
+      {/* A tournament game already has both players seated, so there's nobody to invite. */}
+      {detail.tournament ? (
+        <TournamentGameLink tournament={detail.tournament} />
+      ) : (
+        <div>
+          <p className="text-sm font-medium text-paper/60">Share this code with your opponent</p>
+          <div className="mt-2 flex items-center justify-center gap-3">
+            <span className="rounded-xl bg-gold/10 px-6 py-3 text-4xl font-bold tracking-[0.3em] text-gold">
+              {detail.game.join_code}
+            </span>
+          </div>
+          <div className="mt-2 flex items-center justify-center gap-3">
+            <button type="button" onClick={() => copy('code')} className="text-sm text-paper/50 underline">
+              {copied === 'code' ? 'Copied!' : 'Copy code'}
+            </button>
+            <button type="button" onClick={() => copy('link')} className="text-sm text-paper/50 underline">
+              {copied === 'link' ? 'Copied!' : 'Copy link'}
+            </button>
+          </div>
         </div>
-        <div className="mt-2 flex items-center justify-center gap-3">
-          <button type="button" onClick={() => copy('code')} className="text-sm text-paper/50 underline">
-            {copied === 'code' ? 'Copied!' : 'Copy code'}
-          </button>
-          <button type="button" onClick={() => copy('link')} className="text-sm text-paper/50 underline">
-            {copied === 'link' ? 'Copied!' : 'Copy link'}
-          </button>
-        </div>
-      </div>
+      )}
 
       <div className="w-full max-w-sm rounded-2xl border border-veil-strong bg-veil p-5 text-center">
         <p className="mb-1 text-sm font-semibold text-paper/60 uppercase">Primary missions</p>
@@ -264,10 +271,11 @@ export function WaitingRoom({
             factions={factions.data ?? []}
             forceDispositions={forceDispositions.data ?? []}
             onUpdateSetup={(patch) => updateSetup.mutate({ gamePlayerId: me.player.id, ...patch })}
+            listLocked={Boolean(detail.tournament)}
           />
 
           <p className="text-center text-xs text-paper/40">
-            Picked something wrong? All of this stays editable after the game starts too.
+            Picked something wrong? {detail.tournament ? 'Fixed or Tactical' : 'All of this'} stays editable after the game starts too.
           </p>
         </div>
       </div>
