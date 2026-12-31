@@ -51,6 +51,18 @@ CLOUDFLARE_API_TOKEN
 CLOUDFLARE_ACCOUNT_ID
 ```
 
+`SUPABASE_ACCESS_TOKEN` is used only by the three Supabase steps above. A
+scoped token needs these permissions on the project:
+
+- **Read only:** Project settings, API keys, API key secrets, Connection
+  pooling
+- **Read and write:** Edge Functions
+
+`supabase link` succeeds without Connection pooling, but `db push` then
+fails with "IPv6 is not supported on your current network". Storage config
+(read only) is optional. Migrations log in with `SUPABASE_DB_PASSWORD`, so
+the token needs no Database permission.
+
 The service-role key is never used by the frontend, the repo, or this
 workflow.
 
