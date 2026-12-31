@@ -33,7 +33,8 @@ done for the live project.
 Runs on every push to `main`:
 
 1. typecheck, test, build
-2. `supabase db push` against the linked project
+2. `supabase db push --remote` against the linked project (the CLI version
+   is pinned in the workflow, so a new release can't change what it does)
 3. `supabase functions deploy` (edge functions -- currently just
    `import-newrecruit-list`)
 4. deploy `dist/` to Cloudflare Pages

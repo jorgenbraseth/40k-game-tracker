@@ -49,9 +49,10 @@ jobs:
       # this deploy's own few seconds -- see CLAUDE.md's "Backend changes
       # must stay compatible with released native app builds", enforced on
       # every PR by scripts/check-migration-compat.sh (ci.yml).
+      # Pinned: a new major release changed what `db push` targets by default and broke this job.
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.8.0
 
       - name: Link Supabase project
         run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
@@ -61,7 +62,8 @@ jobs:
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
 
       - name: Apply database migrations
-        run: supabase db push
+        # --remote = the project linked above (the CLI's default is a local database).
+        run: supabase db push --remote --yes
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
