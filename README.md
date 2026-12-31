@@ -35,6 +35,9 @@ history, stats and optional ranked ladders.
 - **History, stats and ladders.** Win/loss by faction, Force Disposition
   and opponent, plus each ladder rank with a rating-over-time chart.
   Ladders are invite-only and ranked by Elo or Glicko-2.
+- **Tournaments.** Players join with a code and submit army lists; both
+  lock when the organizer starts the event. Optional automatic Swiss
+  pairings, standings, and every game opens in the normal tracker.
 - **Themes.** Fifteen themes (the original grimdark plus fourteen factions), each in light and dark.
 - **Installable.** Works as a PWA today. An Android app-store build is in
   progress.

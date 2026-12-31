@@ -13,13 +13,14 @@ const navItems = [
   { to: '/game/lobby', label: 'Play' },
   { to: '/history', label: 'History' },
   { to: '/ladders', label: 'Ladders' },
+  { to: '/tournaments', label: 'Tournaments' },
   { to: '/stats', label: 'Stats' },
   { to: '/profile', label: 'Profile' },
 ]
 
 /**
- * The 6 nav links + Sign out don't fit in one row at phone width without forcing a horizontal
- * zoom-out -- shown inline from `sm:` up, collapsed behind a hamburger button (opening the same
+ * The 7 nav links + Sign out don't fit in one row at phone width without forcing a horizontal
+ * zoom-out -- shown inline from `md:` up, collapsed behind a hamburger button (opening the same
  * `Sheet` used for every other picker in this app) below it.
  */
 export function Layout() {
@@ -75,7 +76,7 @@ export function Layout() {
           )}
           {user && (
             <>
-              <nav className="hidden items-center gap-1 sm:flex">
+              <nav className="hidden items-center gap-1 md:flex">
                 {navItems.map((item) => (
                   <NavLink
                     key={item.to}
@@ -102,7 +103,7 @@ export function Layout() {
                 type="button"
                 onClick={() => setMenuOpen(true)}
                 aria-label="Open menu"
-                className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-xl text-paper/70 hover:bg-veil-strong hover:text-paper sm:hidden"
+                className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-xl text-paper/70 hover:bg-veil-strong hover:text-paper md:hidden"
               >
                 ☰
               </button>

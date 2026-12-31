@@ -9,6 +9,7 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { playerLabel, playerUserId, remainingCp, useGame } from '@/lib/queries/games'
 import { isSafeExternalUrl } from '@/lib/isSafeExternalUrl'
 import { useMission, useSecondaryObjectives } from '@/lib/queries/referenceData'
+import { TournamentGameLink } from './TournamentGameLink'
 
 export function SummaryPage() {
   const { id } = useParams<{ id: string }>()
@@ -77,6 +78,7 @@ export function SummaryPage() {
         )}
         <h1 className="mt-1 text-2xl font-bold text-paper">Game summary</h1>
         <p className="text-sm text-paper/50">{game.points_limit} pts</p>
+        <TournamentGameLink tournament={data.tournament} />
       </div>
 
       {game.layout_variant && (

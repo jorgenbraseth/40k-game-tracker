@@ -41,6 +41,7 @@ working in production, both on the web and in the Android app.
 - [Contesting and invalidating ladder games](#contesting-and-invalidating-ladder-games)
 - [History and player stats](#history-and-player-stats)
 - [Ladders](#ladders)
+- [Tournaments](#tournaments)
 - [URL-addressable view state](#url-addressable-view-state)
 - [Installable PWA](#installable-pwa)
 
@@ -138,8 +139,8 @@ So is the **always-editable bookkeeping model**:
   button still just goes to `/home` -- landing on the new dashboard after
   finishing or cancelling a game is a perfectly good place to end up.
 
-**Responsive header nav.** `Layout`'s header nav (5 links plus Sign out)
-is shown inline from the `sm:` breakpoint up, and collapsed behind a "☰"
+**Responsive header nav.** `Layout`'s header nav (7 links plus Sign out)
+is shown inline from the `md:` breakpoint up, and collapsed behind a "☰"
 button at phone width, opening the same bottom `Sheet` used everywhere
 else in the app rather than a bespoke dropdown. (The 6-item row used to
 force a horizontal zoom-out on a real phone screen instead of wrapping.)
@@ -413,7 +414,8 @@ Implemented for both ladders and games, on top of their existing codes
 rather than replacing them. A code typed into a form still works exactly
 as before, but the same code can also be shared as a URL
 (`/ladders/join/<code>`, `/game/join/<code>`) that joins automatically
-the moment it's opened. `WaitingRoom` (games) and the Ladders page's
+the moment it's opened (tournaments have `/tournaments/join/<code>` too).
+`WaitingRoom` (games) and the Ladders page's
 invite-code section both offer "Copy code"/"Copy link" side by side.
 
 - **Link origin.** Copied links are built from `shareableOrigin()`
@@ -1174,6 +1176,62 @@ Invalidated games stay in the list, struck through with the admin's
 reason (and a Reinstate link for the admin) -- see [Contesting and
 invalidating ladder games](#contesting-and-invalidating-ladder-games).
 
+## Tournaments
+
+`20261231000000_tournament_organizer.sql`, `src/lib/swiss.ts`,
+`src/lib/queries/tournaments.ts`, `src/features/tournaments/`. Not related
+to the earlier tag-style tournaments, which were removed in
+`20260922010000_remove_tournaments.sql`.
+
+### Data and rules
+
+- `tournaments` (settings, `current_round`, `started_at`, `finished_at`),
+  `tournament_players`, `tournament_lists`, `tournament_pairings` (one row
+  per table per round, with an optional `game_id`).
+- **Enforced in the database.** Clients have no insert/update grants on
+  these tables; everything goes through security-definer RPCs that lock
+  the tournament row and check who's calling and what stage it's at. So
+  joining or changing a list after the start fails even from an old or
+  modified client. Deleting is a creator-only policy, like a ladder.
+- **Lists are private until the start.** RLS returns a list only to its
+  owner and the organizer until `started_at` is set. The public
+  `list_submitted_at` flag is what shows "List in". `invite_code` is left
+  out of the select grant, as for ladders.
+- **The lock covers tracked games.** A trigger on `game_players` rejects
+  changes to faction, Force Disposition, army name or list link while the
+  game belongs to a pairing. `PlayerSetupFields` shows them read-only
+  (`listLocked`).
+
+### Pairings and standings
+
+- `proposePairings` and `computeTournamentStandings` are pure functions
+  with unit tests. The organizer's browser computes the pairings,
+  `PairingEditor` lets them swap players, and `start_tournament_round`
+  checks that every active player appears exactly once, with at most one
+  bye, and that the previous round is complete.
+- **Where the rules come from:** pairing (random, then record, win path,
+  random) and ranking (record, opponents' record, VP) follow the Warhammer
+  Event Companion. It doesn't cover the rest, so these are our own
+  choices: rematches are avoided unless impossible; the bye goes to the
+  lowest-ranked player without one, counts as a win, is left out of
+  opponents' records, and is worth that player's average VP.
+- **Results.** A pairing shows its tracked game's live result until a
+  result is recorded on the pairing itself, either entered directly
+  (`report_tournament_result`) or copied in when the next round is paired
+  or the event finishes (`freeze_tournament_results`). After that only the
+  organizer can change it. A game that was ended early has no winner, so
+  it needs a score entered.
+
+### Not there yet
+
+- The page polls every 15 seconds rather than using Realtime.
+- No notifications when a round is paired, and no table/terrain
+  assignment beyond table numbers.
+- Tournament games can't be contested the way ladder games can; the
+  organizer corrects the result instead.
+- The Android app only gets the Tournaments pages with its next release.
+  Until then its users can take part through the website.
+
 ## URL-addressable view state
 
 In-page view state lives in the URL, not local component state:
@@ -1181,6 +1239,7 @@ In-page view state lives in the URL, not local component state:
 - `Scoreboard`'s viewed round is `?round=N` -- **pushes** a history entry
   per change, so back/forward steps between rounds (exactly what makes it
   bookmarkable and shareable).
+- `TournamentPage`'s tab (`?view=`) and round (`?round=N`) both **push**.
 - `HistoryPage`'s ladder filter is `?ladder=<id>` -- **replaces** in
   place, so picking a different ladder doesn't clutter back/forward with
   one entry per selection. (Its other filters live in the URL too.)

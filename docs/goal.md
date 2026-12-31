@@ -29,6 +29,7 @@ There is no separate "solo mode" -- every game works the same way:
 - [Contesting a ladder result](#contesting-a-ladder-result)
 - [History and stats](#history-and-stats)
 - [Ladders](#ladders)
+- [Tournaments](#tournaments)
 - [Phone-first, installable, and native apps](#phone-first-installable-and-native-apps)
 - [Out of scope](#out-of-scope)
 
@@ -46,7 +47,8 @@ round -- not to police how you got there.
   declared winner -- stays editable for the life of the game, including
   after it's marked complete or abandoned. Fat-fingered a tap, picked the
   wrong secondary, realized your army name was wrong three rounds in? Fix
-  it in place, no reset required. Nothing ever locks -- but a finished
+  it in place, no reset required. Nothing ever locks (the one
+  exception is a [tournament](#tournaments) army list) -- but a finished
   game opens **read-only** so just looking at it can't change it (Edit,
   then Save -- see [Finishing, ending early, or cancelling a
   game](#finishing-ending-early-or-cancelling-a-game)).
@@ -553,6 +555,49 @@ why TrueSkill/Massey-Colley weren't a fit).
   result](#contesting-a-ladder-result).
 - History can also be filtered down to a single ladder's games.
 
+## Tournaments
+
+A tournament is a **one-off event with a fixed field**: players sign up,
+hand in their army lists, and play a set number of rounds. It's created
+from its own page the same way a ladder is (a name, then share an invite
+code or link), but unlike a ladder it has a start and an end.
+
+**Sign-up.** Anyone with the code can join until the tournament starts.
+Each player submits an army list -- pasted text or a link, plus Faction
+and Force Disposition -- and can change it freely until then. Only they
+and the organizer can see it. The organizer sets the points limit, number
+of rounds and how pairings work, and doesn't have to play.
+
+**Starting locks it.** Once every player has a list in, the organizer
+starts the tournament. From then on nobody can join, no list can be
+changed (not in the tracked games either), and everyone can read
+everyone's list. This is the one deliberate exception to "everything
+stays editable".
+
+**Rounds.** The organizer pairs one round at a time, once the previous
+one has all its results. Pairings are either:
+
+- **Automatic (Swiss)**, as in the official Warhammer Event Companion:
+  round 1 at random; after that by record, then win path (*when* the wins
+  and losses came), then at random. The app proposes, the organizer can
+  swap players before confirming.
+- **Picked by the organizer**, for groups that would rather decide
+  themselves.
+
+With an odd number of players one gets a bye, which counts as a win.
+
+**Playing.** Either player opens their pairing as a normal live game with
+both seats, factions and Force Dispositions already filled in, or just
+enters the final score. The organizer can enter or correct any result.
+When the round closes its results are fixed, so editing an old game
+doesn't change the event.
+
+**Standings.** Record, then opponents' win record, then total Victory
+Points -- also the Event Companion's order.
+
+**Dropping out.** A player can drop (or be dropped) mid-event. They're no
+longer paired, but their played games still count.
+
 ## Phone-first, installable, and native apps
 
 **Built for one hand, mid-game, with dice in the other** -- not at a desk
@@ -579,7 +624,6 @@ iOS once Android's proven out.
 
 What this deliberately is **not**:
 
-- tournaments/events
 - an army list builder
 - in-app chat
 - push notifications
@@ -591,14 +635,11 @@ What this deliberately is **not**:
 
 **History of this list.** See section 11 of
 [`40k-tracker-plan.md`](../40k-tracker-plan.md) for the original v1
-scoping. It's been superseded on four points since -- ladders/ranking,
+scoping. It's been superseded on five points since -- ladders/ranking, tournaments,
 spectating, installability, and an app-store-distributed native wrapper
 all turned out to be wanted after all, so those lines from the original
 out-of-scope list no longer hold.
 
-**Tournaments** -- a bounded, one-off pool of games with its own W/D/L
-standings, separate from a ladder's open-ended history -- were actually
-built and shipped for a while (issues #74/#75), but have since been pulled
-back out. That ground is back to out of scope for now, not a line item
-ruled out from the start. They were removed cleanly enough that bringing
-them back later is a real option, not a rewrite.
+**Tournaments** were first shipped as a second kind of game tag (issues
+#74/#75), removed in #132, and then brought back in the different, event-shaped
+form described [above](#tournaments).

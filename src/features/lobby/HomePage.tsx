@@ -6,6 +6,7 @@ const SHORTCUTS = [
   { to: '/game/lobby', label: 'Play', description: 'Start, join, or log a game' },
   { to: '/history', label: 'History', description: 'Every finished game, yours and others’' },
   { to: '/ladders', label: 'Ladders', description: 'Standings and Elo/Glicko-2 rankings' },
+  { to: '/tournaments', label: 'Tournaments', description: 'Run an event: lists, pairings, standings' },
   { to: '/stats', label: 'Stats', description: 'Your record, factions, and trends' },
   { to: '/profile', label: 'Profile', description: 'Name, avatar, theme, and logo' },
 ]

@@ -75,7 +75,7 @@ Google OAuth needs real credentials even for local dev:
 ```
 /src
   /app            router, providers, layout, error boundary
-  /features        auth, lobby, game, history, ladders, stats, profile
+  /features        auth, lobby, game, history, ladders, tournaments, stats, profile
   /components      shared UI primitives
   /lib             supabase client, generated types, query hooks, realtime hooks
 /supabase

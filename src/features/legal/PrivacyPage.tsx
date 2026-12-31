@@ -57,7 +57,8 @@ export function PrivacyPage() {
           <p>
             <strong className="text-paper">Game data.</strong> Whatever you or an opponent enter
             while using the app: factions, army names, an optional army-list link, round-by-round
-            scores and objectives, and which ladders a game is tagged to.
+            scores and objectives, which ladders a game is tagged to, and the army list you submit
+            to a tournament.
           </p>
         </section>
 
@@ -74,6 +75,11 @@ export function PrivacyPage() {
             the app, not just people you've actually played -- the same way History and ladder
             standings work for everyone else's games too. A game still being set up or played is
             only visible to its own participants.
+          </p>
+          <p>
+            An army list you submit to a tournament is visible only to you and the organizer until
+            the tournament starts. After that, any signed-in user can see it, along with the
+            pairings and results.
           </p>
         </section>
 

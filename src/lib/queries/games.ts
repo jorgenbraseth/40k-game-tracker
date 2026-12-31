@@ -24,6 +24,9 @@ export interface GameDetail {
   /** Name and admin (creator) of each ladder in ladderIds -- for labelling contests and
    * invalidations, and for knowing whether the viewer is the admin who resolves them. */
   ladders: Array<{ id: string; name: string; createdBy: string | null }>
+  /** Set when this is a tournament round's game (tournament_pairings.game_id) -- each seat's
+   * faction, Force Disposition and list then come from the locked tournament list. */
+  tournament: { id: string; name: string; round: number } | null
   /** Display names by user id for everyone fetched above -- seats, contesters, and admins who
    * invalidated this game. */
   profileNames: Record<string, string>
@@ -75,6 +78,7 @@ export async function fetchGameDetail(gameId: string): Promise<GameDetail> {
     gameLaddersRes,
     contestsRes,
     invalidationsRes,
+    pairingRes,
   ] = await Promise.all([
     supabase.from('games').select('*').eq('id', gameId).single(),
     supabase.from('game_players').select('*').eq('game_id', gameId).order('seat'),
@@ -88,6 +92,7 @@ export async function fetchGameDetail(gameId: string): Promise<GameDetail> {
     supabase.from('game_ladders').select('ladder_id').eq('game_id', gameId),
     supabase.from('game_contests').select('*').eq('game_id', gameId).eq('status', 'pending').order('created_at'),
     supabase.from('ladder_game_invalidations').select('*').eq('game_id', gameId),
+    supabase.from('tournament_pairings').select('tournament_id, round').eq('game_id', gameId).maybeSingle(),
   ])
 
   if (gameRes.error) throw gameRes.error
@@ -102,6 +107,7 @@ export async function fetchGameDetail(gameId: string): Promise<GameDetail> {
   if (gameLaddersRes.error) throw gameLaddersRes.error
   if (contestsRes.error) throw contestsRes.error
   if (invalidationsRes.error) throw invalidationsRes.error
+  if (pairingRes.error) throw pairingRes.error
 
   // A seat nobody has joined yet has user_id = null (the bookkeeper can
   // fill it in themselves, on behalf of a player who never needs to sign
@@ -126,7 +132,7 @@ export async function fetchGameDetail(gameId: string): Promise<GameDetail> {
 
   const ladderIds = gameLaddersRes.data.map((r) => r.ladder_id)
 
-  const [profilesRes, factionsRes, forceDispositionsRes, laddersRes] = await Promise.all([
+  const [profilesRes, factionsRes, forceDispositionsRes, laddersRes, tournamentRes] = await Promise.all([
     userIds.length
       ? supabase.from('profiles').select('id, display_name, avatar_url').in('id', userIds)
       : Promise.resolve({ data: [], error: null }),
@@ -144,11 +150,15 @@ export async function fetchGameDetail(gameId: string): Promise<GameDetail> {
           .select('id, name, created_by')
           .in('id', [...new Set([...ladderIds, ...invalidationsRes.data.map((i) => i.ladder_id)])])
       : Promise.resolve({ data: [], error: null }),
+    pairingRes.data
+      ? supabase.from('tournaments').select('id, name').eq('id', pairingRes.data.tournament_id).maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
   ])
   if (profilesRes.error) throw profilesRes.error
   if (factionsRes.error) throw factionsRes.error
   if (forceDispositionsRes.error) throw forceDispositionsRes.error
   if (laddersRes.error) throw laddersRes.error
+  if (tournamentRes.error) throw tournamentRes.error
 
   const profileById = new Map(profilesRes.data?.map((p) => [p.id, p]))
   const factionById = new Map(factionsRes.data?.map((f) => [f.id, f.name]))
@@ -159,6 +169,8 @@ export async function fetchGameDetail(gameId: string): Promise<GameDetail> {
     game: gameRes.data,
     ladderIds,
     ladders: (laddersRes.data ?? []).map((l) => ({ id: l.id, name: l.name, createdBy: l.created_by })),
+    tournament:
+      tournamentRes.data && pairingRes.data ? { ...tournamentRes.data, round: pairingRes.data.round } : null,
     profileNames: Object.fromEntries((profilesRes.data ?? []).map((p) => [p.id, p.display_name])),
     players: playersRes.data.map((player) => {
       const totals = totalsByPlayerId.get(player.id)
