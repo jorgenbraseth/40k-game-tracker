@@ -12,6 +12,8 @@ export type PlayerRole = 'attacker' | 'defender'
 export type TurnOrder = 'first' | 'second'
 export type LayoutVariant = 'A' | 'B' | 'C'
 export type SecondaryMode = 'fixed' | 'tactical'
+/** Why a drawn Tactical secondary was discarded (secondary_draws.discard_reason). */
+export type SecondaryDiscardReason = 'not_achievable' | 'for_cp' | 'new_orders'
 // The theme *is* the crest now (see 20260922000000_collapse_theme_and_logo.sql) -- one value
 // drives both the color palette (index.css) and the logo (theme.ts's THEMES), so there's no
 // separate `Logo` type any more. 'grimdark' is the default, generic look; the rest are one per
@@ -30,6 +32,8 @@ export type Theme =
   | 'darkangels'
   | 'worldeaters'
   | 'spacewolves'
+  | 'necrons'
+  | 'chaosknight'
 export type ColorMode = 'light' | 'dark' | 'system'
 
 export interface Database {
@@ -320,6 +324,10 @@ export interface Database {
           battle_round: number
           drawn_by: string | null
           drawn_at: string
+          discarded_round: number | null
+          discard_reason: SecondaryDiscardReason | null
+          discarded_by: string | null
+          discarded_at: string | null
         }
         Insert: Partial<Database['public']['Tables']['secondary_draws']['Row']> & {
           game_id: string
@@ -328,6 +336,35 @@ export interface Database {
           battle_round: number
         }
         Update: Partial<Database['public']['Tables']['secondary_draws']['Row']>
+        Relationships: []
+      }
+      game_contests: {
+        Row: {
+          id: string
+          game_id: string
+          ladder_id: string
+          contested_by: string
+          reason: string
+          status: 'pending' | 'dismissed' | 'withdrawn' | 'upheld'
+          created_at: string
+          resolved_at: string | null
+          resolved_by: string | null
+          resolution_note: string | null
+        }
+        Insert: Partial<Database['public']['Tables']['game_contests']['Row']>
+        Update: Partial<Database['public']['Tables']['game_contests']['Row']>
+        Relationships: []
+      }
+      ladder_game_invalidations: {
+        Row: {
+          game_id: string
+          ladder_id: string
+          invalidated_by: string
+          reason: string
+          invalidated_at: string
+        }
+        Insert: Partial<Database['public']['Tables']['ladder_game_invalidations']['Row']>
+        Update: Partial<Database['public']['Tables']['ladder_game_invalidations']['Row']>
         Relationships: []
       }
       game_player_verifications: {
@@ -563,6 +600,34 @@ export interface Database {
       is_game_fully_verified: {
         Args: { p_game_id: string }
         Returns: boolean
+      }
+      is_game_seat_holder: {
+        Args: { p_game_id: string }
+        Returns: boolean
+      }
+      is_ladder_admin: {
+        Args: { p_ladder_id: string }
+        Returns: boolean
+      }
+      contest_game: {
+        Args: { p_game_id: string; p_reason: string }
+        Returns: undefined
+      }
+      withdraw_game_contest: {
+        Args: { p_game_id: string }
+        Returns: undefined
+      }
+      dismiss_game_contest: {
+        Args: { p_contest_id: string; p_note?: string | null }
+        Returns: undefined
+      }
+      invalidate_ladder_game: {
+        Args: { p_game_id: string; p_ladder_id: string; p_reason: string }
+        Returns: undefined
+      }
+      reinstate_ladder_game: {
+        Args: { p_game_id: string; p_ladder_id: string }
+        Returns: undefined
       }
       is_ladder_admin_for_game: {
         Args: { p_game_id: string }

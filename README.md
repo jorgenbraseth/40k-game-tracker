@@ -23,12 +23,19 @@ history, stats and optional ranked ladders.
   conditions, with the 15VP-per-round / 45VP-per-game caps applied. Also
   covers Tactical/Fixed secondaries, Command Points, the End of Game step
   and the painted bonus.
-- **Always editable.** Every value can be fixed at any time, until both
-  players verify the result and lock it.
+- **Always editable, trusted by default.** Every value can be fixed at
+  any time. A finished game opens read-only until you tap Edit, and
+  changes only go through when you tap Save. A result counts without
+  anyone confirming it. A player
+  can contest a wrong ladder result; the ladder's admin can then
+  invalidate it.
 - **Live sync and spectating.** Scores update for everyone watching.
+  Each ladder lists its games in progress, with the current score, so
+  anyone can drop in and watch.
 - **History, stats and ladders.** Win/loss by faction, Force Disposition
-  and opponent. Ladders are invite-only and ranked by Elo or Glicko-2.
-- **Themes.** Thirteen themes (the original grimdark plus twelve factions), each in light and dark.
+  and opponent, plus each ladder rank with a rating-over-time chart.
+  Ladders are invite-only and ranked by Elo or Glicko-2.
+- **Themes.** Fifteen themes (the original grimdark plus fourteen factions), each in light and dark.
 - **Installable.** Works as a PWA today. An Android app-store build is in
   progress.
 

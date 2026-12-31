@@ -36,8 +36,9 @@ working in production, both on the web and in the Android app.
   - [Command Points](#command-points)
   - [`game_totals` and the fan-out bug](#game_totals-and-the-fan-out-bug)
 - [Post-game summary](#post-game-summary)
+- [Editing a finished game](#editing-a-finished-game)
 - [Spectating](#spectating)
-- [Verification and locking](#verification-and-locking)
+- [Contesting and invalidating ladder games](#contesting-and-invalidating-ladder-games)
 - [History and player stats](#history-and-player-stats)
 - [Ladders](#ladders)
 - [URL-addressable view state](#url-addressable-view-state)
@@ -63,12 +64,17 @@ working in production, both on the web and in the Android app.
     to end. A `/privacy` page exists (linked from the landing page and the
     signed-in footer) with real, code-grounded content, and
     `android/app/build.gradle` has a release-signing config ready to read
-    a keystore once one exists.
+    a keystore once one exists. `android-release.yml` can build the
+    signed bundle and upload it to a Google Play track (internal by
+    default, as a draft release) -- see
+    [deployment.md](./deployment.md#uploading-to-google-play).
   - *Not done:* the upload keystore itself (a local, by-hand `keytool`
     step -- see [deployment.md](./deployment.md#publishing-a-signed-android-release)),
-    the Google Play Developer account, and the rest of the store listing
-    (screenshots, description, content rating, Data Safety form) -- see
-    #125 for the full remaining checklist.
+    the Google Play Developer account, the Play API service account and
+    the first by-hand upload the workflow's Play step depends on, and
+    the rest of the store listing (screenshots, description, content
+    rating, Data Safety form) -- see #125 for the full remaining
+    checklist.
   - **iOS (#126) hasn't been started.**
 
 ## Overview
@@ -93,8 +99,8 @@ So is the **always-editable bookkeeping model**:
   save genuinely fails.
 - **Ending a game early** (concede / opponent left) works from any round.
 - **Cancelling a game** outright (distinct from ending it -- this deletes
-  it entirely rather than keeping a record) is available from the New
-  game lobby's in-progress list, History list, waiting room, and
+  it entirely rather than keeping a record) is available from the Play
+  page's in-progress list, History list, waiting room, and
   scoreboard, always behind a confirm step.
 - `game_players`/`games` state transitions that used to be enforced only
   in the UI (starting a game before its setup is actually complete,
@@ -103,7 +109,7 @@ So is the **always-editable bookkeeping model**:
 
 ## Navigation and layout
 
-**Home vs. New game.** Home is a proper landing page rather than the
+**Home vs. Play.** Home is a proper landing page rather than the
 "start/join a game" hub it used to be.
 
 - `HomePage` (`src/features/lobby/HomePage.tsx`) is just the prominent
@@ -112,9 +118,22 @@ So is the **always-editable bookkeeping model**:
 - Everything Home used to render directly -- the Start/Join/Log-a-game
   buttons and the in-progress games list -- moved unchanged into
   `GameLobbyPage` (`src/features/lobby/GameLobbyPage.tsx`), at its own
-  route (`/game/lobby`) and nav item ("New game", `src/app/Layout.tsx`'s
-  `navItems`, placed right after Home).
-- Nothing about that content itself changed, only where it lives. That's
+  route (`/game/lobby`) and nav item ("Play", `src/app/Layout.tsx`'s
+  `navItems`, placed right after Home; it was called "New game" until
+  it was renamed to "Play" -- Home's shortcut card matches).
+- The in-progress list labels each game by its players ("Jørgen vs.
+  Christopher") rather than its join code -- each seat's account name,
+  else the ladder member it's attributed to, else its army name, else
+  "Unknown" (e.g. a lobby game nobody has joined yet). The join code is
+  still shown in the waiting room, where it's actually needed.
+- Under the names, a second line shows each side's faction and force
+  disposition ("Space Marines · Gladius vs. Orks · War Horde"), with "?"
+  for a side that hasn't picked either yet; the line is left out
+  entirely while neither side has.
+- Once a terrain layout is picked, a small thumbnail of its layout image
+  sits at the left of the row (same image the Summary page shows).
+- Apart from those labels, nothing about that content changed, only where
+  it lives. That's
   also why a "Cancel this game" redirect or a Summary page's "Home"
   button still just goes to `/home` -- landing on the new dashboard after
   finishing or cancelling a game is a perfectly good place to end up.
@@ -128,18 +147,57 @@ The footer also picked up the same `max-w-3xl` centering the header and
 main content already had, so it no longer stretches wider than the rest
 of the page on a wide screen.
 
-**Scoreboard round header.** This had the same problem, worse after
-spectating added a "Spectating" badge and an "opponent online" indicator
-alongside the existing "Game configuration"/"Summary" links -- up to four
-non-wrapping inline items was again enough to force a phone-width
-zoom-out. Collapsed the same way:
+**Scoreboard top row.** There's no top row of links or a "⋯" menu any
+more -- an active game you're playing opens straight onto the round
+header (below). What used to live up there:
 
-- those become rows inside a single "⋯" `Sheet` ("Game");
-- the header row keeps just a small colored dot (opponent
-  online/offline, participants only) next to the "⋯" button;
-- "Spectating" moved to its own line under the round/status text instead
-  (vertical stacking, not another item fighting for width in that row) --
-  `Scores stay editable`/`Layout X` already did the same there.
+- **Opponent online/offline** is a small colored dot next to the
+  opponent's own name in the round header (participants only, and only
+  for a claimed seat -- an unclaimed one has nobody to be online).
+- **Game configuration** is a plain link under the End game button.
+- **Summary** has no link from here; it's where ending a game lands
+  you, and History links to it for finished games.
+- **Status text** ("Game complete"/"Game abandoned", "Spectating",
+  "Scores stay editable") still shows above the header, only when it
+  applies.
+
+**Round screen layout.** The Scoreboard is trimmed down to just the
+scoring, laid out for a phone:
+
+- **Sticky round header.** The running totals (what used to be a fixed
+  bottom bar) now sit in a header pinned just under the app header
+  (`Layout` publishes its own height as `--app-header-height` for this).
+  Each player's total/VP split/CP sits on either side of a `RoundNav`
+  control -- just previous/next, no jumping straight to an arbitrary
+  round. It's two rows ("Round 2" on top; "‹ of 5 ›" underneath, "End" /
+  "of game" for the End step) so it stays narrow enough for the totals
+  either side to show their VP split and CP untruncated on a phone.
+- **Stepping rounds.** "›" from the game's own current round (while it's
+  active) is what advancing the game means, so it also moves
+  `games.current_round` forward. Going back, or forward through rounds
+  already reached, only changes what's on screen (`?round=N`) -- revisiting
+  an earlier round to fix a score never rewinds the game for the other
+  player. There are no separate Advance/Back-to-round buttons any more;
+  the flip side is that an accidental advance can't be undone, only
+  navigated back from.
+- **Per-seat colors.** Each seat's card and its half of the header carry
+  a faint tint so it's clear whose scores are on screen: seat 1 a wash of
+  the theme's own accent (`blood`), seat 2 a plain neutral wash. Keyed to
+  seat, so it doesn't swap when turn order reorders the cards.
+- **Pinned names.** Each card's name bar sticks just under the round
+  header while that card is on screen.
+- **Sections, not nested frames.** Inside a card, CP (first, right
+  under the name), Primary VP and Secondary VP are full-width sections
+  split by hairlines; scoring lines
+  and secondaries are edge-to-edge rows rather than individually framed
+  boxes. Already-scored secondaries are faded so what's still left to
+  score stands out. The primary "set total directly" override is a ✎
+  next to the round's Primary VP number.
+- **Less text.** Faction, army, mission, Attacker/Defender and "went
+  first" no longer show on the cards, and neither does the layout line --
+  all of it (plus each seat's "Edit setup") lives in the Game
+  configuration sheet, which lists both players' setup under a "Players"
+  section.
 
 ## Accounts and profile
 
@@ -216,6 +274,20 @@ for each existing profile:
    `'sororitas'`, `'greyknights'`, `'mechanicus'`, `'thousandsons'`,
    `'darkangels'`, `'worldeaters'`, `'spacewolves'`.
 
+**Necrons** was added afterwards as a fourteenth theme
+(`20261002000000_profile_theme_necrons.sql`) -- a purely additive widening
+of `profiles_theme_check` to include `'necrons'`, with its own palette in
+`index.css` and crest (`logo-necrons.webp`) in `THEMES`.
+
+**Chaos Knight** followed as a fifteenth
+(`20261002010000_profile_theme_chaosnight.sql`, same additive shape --
+first added under the misspelled id `'chaosnight'`, then renamed to
+`'chaosknight'` by `20261002020000_rename_theme_chaosnight_to_chaosknight.sql`
+before any native build could ship with it). Unlike the existing
+brass-accented Chaos/World Eaters themes, its highlight (`gold` role) is
+ember red too, so red dominates; `danger` shifts to a magenta crimson to
+stay distinguishable from the crimson `blood` fill.
+
 This narrows and drops a column outright rather than
 expand-then-contract -- see the migration's own `-- breaking-change-ok:`
 comment: no native app has a real store release yet, only
@@ -224,7 +296,7 @@ the old two-column shape.
 
 **`src/lib/theme.ts`'s `THEMES` table is the single source of truth per
 theme** -- id, label, description, the crest's own `src`/intrinsic
-`width`/`height` (the thirteen don't share one aspect ratio) and
+`width`/`height` (the fifteen don't share one aspect ratio) and
 in-universe `quote`, *and* two color-preview swatch sets (see below).
 It replaces what used to be a separate `logo.ts`.
 
@@ -233,11 +305,11 @@ It replaces what used to be a separate `logo.ts`.
 defaulting new profiles to `'system'`, added by the same migration) picks
 *how bright* it renders.
 
-- Every one of the thirteen themes ships both a light and a dark palette
+- Every one of the fifteen themes ships both a light and a dark palette
   in `src/index.css` (not just one fixed mode each, as the original
   sixteen-theme version did).
 - Selection is a compound `[data-theme='x'][data-mode='y']` attribute
-  selector per combination -- 25 explicit blocks: 13 × 2, minus
+  selector per combination -- 29 explicit blocks: 15 × 2, minus
   grimdark-dark, which needs none of its own since it's still the base
   `@theme` values, rather than the single `[data-theme='...']` the earlier version
   used.
@@ -281,7 +353,7 @@ defaulting new profiles to `'system'`, added by the same migration) picks
 
 **The picker** (`ProfilePage`).
 
-- The thirteen themes render as one combined swatch grid. Each button
+- The fifteen themes render as one combined swatch grid. Each button
   shows that theme's crest thumbnail plus three small ink/blood/gold
   preview dots, both sourced from `theme.ts`'s own copy of those values
   (the picker has to show themes that aren't active, so it can't just
@@ -349,6 +421,9 @@ invite-code section both offer "Copy code"/"Copy link" side by side.
   `https://www.40ktracker.com` inside the native app, whose WebView
   serves the bundled build from `https://localhost`. The signup
   confirmation email's redirect uses the same helper for the same reason.
+  Someone who signs up in the app therefore confirms on the website, then
+  signs in back in the app: the PKCE sign-in can only complete where it
+  started, so the website itself shows "Sign-in didn't go through".
   The native app doesn't register App Links for that domain yet, so an
   invite link opened on a phone lands in the browser/PWA, not the
   installed app.
@@ -406,15 +481,15 @@ whole live Scoreboard.
   record, so `games.is_retroactive` flags it, and `SummaryPage` skips its
   round-by-round table for a game with that flag rather than render the
   split misleadingly.
-- **Seats and verification.** The logger is always seat 1 (same as every
-  other creation path) and is **auto-verified** immediately -- they typed
-  the result in themselves, there's no separate confirmation moment to
-  ask them for. The opponent seat reuses the exact same solo-entry
-  attribution as a live bookkept game (`represents_user_id` to a real
-  ladder member who can later confirm or dispute it, or a free-text name
-  with no account at all) and goes through the normal verification flow.
+- **Seats.** The logger is always seat 1 (same as every other creation
+  path). The opponent seat reuses the exact same solo-entry attribution as
+  a live bookkept game (`represents_user_id` to a real ladder member, or a
+  free-text name with no account at all). The result counts straight
+  away; an attributed ladder member who disagrees can contest it like any
+  other ladder game. (`log_completed_game()` still writes a verification
+  row for the logger's seat -- harmless, see below.)
 - **UI.** `src/features/lobby/LogGamePage.tsx` is the one form for all of
-  this, reachable from the New game lobby alongside "Start a game"/"Join
+  this, reachable from the Play page alongside "Start a game"/"Join
   a game".
 
 ## Game setup and configuration
@@ -428,8 +503,8 @@ together in the shared **`GameConfigPicker`** (`src/features/game/`),
 which appears:
 
 - in its own "Game configuration" card in the waiting room, and
-- behind a "Game configuration" row inside the live Scoreboard's "⋯"
-  menu.
+- behind the "Game configuration" link under the live Scoreboard's End
+  game button.
 
 **Terrain layout.** Once a game's mission is resolved (so the Force
 Disposition pairing is known), the 3 recommended terrain layouts for that
@@ -497,7 +572,7 @@ can claim each value, optional, always editable. Picked via
 `GameConfigPicker` (above), not a per-seat form field.
 
 Once both seats have picked, the live Scoreboard's player grid and the
-fixed bottom totals bar reorder so whoever went first renders first.
+sticky round header's totals reorder so whoever went first renders first.
 Before that (or for older games that never set it) the display falls
 back to seat order, unchanged from before this existed.
 
@@ -588,8 +663,10 @@ end of the game ("End of the Battle" in `mission_objective_lines`)
 rather than in any particular battle round.
 
 - That's the **End of Game** step, one past the last real battle round
-  (`Scoreboard`'s `endOfGameRound`, `total_rounds + 1`; the `Stepper`
-  shows it as an "End" tab).
+  (`Scoreboard`'s `endOfGameRound`, `total_rounds + 1`; the header's
+  `RoundNav` shows it as "End of game"). Each player panel there shows
+  just end-of-battle primary and the painted bonus -- no CP section,
+  since nothing's spent after the last round.
 - It reuses the exact same `round_scores`/`primary_objective_ticks`
   machinery as a real round, just for end-of-battle-only lines instead of
   round-windowed ones.
@@ -625,16 +702,38 @@ Tracked the way Tactical secondaries actually work:
    15VP-per-round/45VP-per-game rule).
 2. The whole cumulative picture, regardless of which round is viewed:
    - **drawn-but-unscored** cards first, badged with which round they
-     were drawn, highlighted when that's the round currently being viewed;
-   - then already **scored** cards, badged with both which round they
-     were drawn *and* which round they were scored in (those can differ).
+     were drawn, badged "Drawn this round" when that's the round currently
+     being viewed;
+   - then already **scored** cards, faded, badged with both which round
+     they were drawn *and* which round they were scored in (those can
+     differ).
 
    Both groups are ordered by draw round, oldest first.
 3. Two side-by-side buttons:
-   - **"🎲 Random secondary"** -- draws uniformly at random from whatever's
-     left in that role's deck, immediately, no extra tap;
    - **"+ Select secondary"** -- opens a picker to draw a specific card by
-     name.
+     name;
+   - **"Random"** -- draws uniformly at random from whatever's left in
+     that role's deck, immediately, no extra tap.
+
+**Discarding.** A drawn, still-unscored card can be discarded instead of
+scored, from a "Discard instead" section at the bottom of its scoring
+sheet (not offered in Fixed mode, or once the card has VP banked):
+
+- **Three reasons**, recorded on the draw row itself
+  (`secondary_draws.discarded_round`/`discard_reason`, added by
+  `20261011000000_secondary_discards.sql`, with "for CP" added by
+  `20261012000000_secondary_discard_for_cp.sql`): **Not achievable**,
+  **For CP**, or **New Orders**.
+- **New Orders is once per game** -- the button is disabled once that
+  player has used it. The replacement card is drawn with the normal draw
+  buttons.
+- **CP is never adjusted automatically** for a discard (New Orders'
+  cost, or the CP a "For CP" discard earns) -- players log it themselves under
+  Command Points, same "bookkeeping, not a rules engine" stance.
+- A discarded card **stays drawn** -- it never goes back into the deck
+  -- but leaves the scorable list for a faded, struck-through
+  **Discarded** group at the bottom, badged with reason and round, with
+  a ↺ to undo a mis-tap.
 
 ### Command Points
 
@@ -689,6 +788,48 @@ just the score.
   reasoning `GameConfigPicker`'s `layoutMission` prop relies on). No new
   query needed; it's already-fetched reference data.
 
+## Editing a finished game
+
+A finished (complete or abandoned) game opens read-only on the
+Scoreboard; a player taps **Edit**, changes things, then **Save** or
+**Cancel**. Live games are unaffected -- every tap still saves straight
+away.
+
+- **How it works: a client-side draft** (`src/lib/queries/gameDraft.ts`).
+  Every game mutation hook in `games.ts` already patched the query cache
+  optimistically before writing. While a draft is open, the hooks still
+  patch the cache but pass their database write to `writeOrQueue`, which
+  queues it instead of running it. The screen shows the edited game;
+  nothing has reached the server.
+- **Save** replays the queued writes in the order they were made, then
+  refetches the game, history and ladder standings. If a write fails, it
+  and everything after it stay queued and edit mode stays open, so Save
+  can just be retried.
+- **Cancel** drops the queue and refetches, discarding the optimistic
+  edits (with a confirm if there were any).
+- **No refetch over a draft.** While drafting, the hooks' post-write
+  invalidation (`settleGame`), the realtime channel's invalidation, and
+  `useGame`'s focus/reconnect/stale refetches are all switched off.
+- **Leaving.** In-app navigation away with unsaved changes asks first
+  (`useBlocker`; round changes are only a `?round=` change, so they're
+  allowed). Reload/tab close gets the browser's own `beforeunload`
+  prompt. Unmounting the Scoreboard discards any open draft, so queued
+  writes never fire from another screen.
+- **Entry points.** The Edit button on the Scoreboard, or "Edit scores /
+  result" on `SummaryPage`, which links with `state: { edit: true }` and
+  lands already in edit mode. Edit mode is local, not a URL param -- it's
+  unsubmitted draft input, which `CLAUDE.md` excludes from URL state.
+- **Change result** is part of the draft too. `useFinishGame` /
+  `useAbandonGame` now patch the cache optimistically and keep a game's
+  existing `ended_at`, so correcting a result later doesn't move the game
+  to the top of History.
+- **Caveats.** The other player's edits made while you're drafting
+  aren't shown until you Save or Cancel, and Save writes your values over
+  theirs (the same last-write-wins as live editing). This is a UI guard,
+  not a server-side lock -- RLS still lets a participant write to a
+  finished game directly, as before. Cancelling the whole game (delete)
+  still happens immediately, behind its own confirm.
+
 ## Spectating
 
 Any signed-in user can open `/game/:id` and watch its current state,
@@ -706,7 +847,7 @@ participant or not.
   spectator: same primary-mission and setup info, no join code, no
   editable forms, no Start/Cancel buttons.
 - **`Scoreboard`** reuses its existing markup for everyone, but every
-  control that would write something -- the round-advance buttons, End
+  control that would write something -- advancing the game's round, End
   game/Change result, Edit setup, the painted-bonus checkbox -- is gated
   behind `isParticipant` on top of whatever per-seat check it already
   had. `PrimaryScorePanel`/`SecondaryScores`/`GameConfigPicker` all have
@@ -719,90 +860,100 @@ participant or not.
   on.
 - **`SummaryPage`** needed no changes -- its controls were already gated
   on the viewer actually being a seat.
+- **Live games on the Ladders page.** `fetchLiveLadderGames`
+  (`ladders.ts`) finds every `active`, ladder-tagged game with a scoring
+  write (`updated_at` on `round_scores`, `secondary_scores`, either
+  ticks table or `command_points`) or a `started_at` in the last
+  `LIVE_GAME_WINDOW_MINUTES` (30). It's one fetch for the whole page,
+  polled every 30s rather than realtime-subscribed. `LaddersPage` shows
+  each ladder's live games under its name (visible even when the row is
+  collapsed) with both seats' current VP from `game_totals`, the round,
+  and how long ago the last score was. Tapping one opens `/game/:id`.
+  - Caveat: `updated_at` is stamped by the writer's own clock, and a
+    round change on its own (`games.current_round`) has no timestamp, so
+    it doesn't count as activity by itself.
+- **Watch by code.** `JoinGamePage` has a **Watch as spectator** button
+  next to Join. `useFindGameByCode` is a plain `games` select by
+  `join_code` (no RPC, no migration -- games are already readable by
+  anyone signed in), so it works for a game in any status and never
+  takes a seat.
 
-## Verification and locking
+## Contesting and invalidating ladder games
 
-### Verifying a seat (issue #46, extended by #72)
+Results are trusted by default; a player in a ladder game can contest it
+and the ladder's admin (its creator) can invalidate it. All of it lives
+in `20260928000000_game_contests.sql`. This **replaced** the earlier
+"verify, then lock" model (issues #46/#72), which people forgot to use
+and which made every unconfirmed game look suspect.
 
-Implemented via a dedicated **`game_player_verifications` table**
-(`20260315000000_seat_verification.sql`), not a column on `game_players`.
+### Contests
 
-- **Why a separate table:** Postgres RLS ORs multiple permissive policies
-  together per-row, not per-column. A `verified_at`/`verified_by` column
-  on `game_players` would end up writable by the bookkeeper too (via the
-  existing broader "players can update their own seat, or claim/fill an
-  unclaimed one" policy), defeating the point. The table's own INSERT
-  policies are the sole gatekeeper instead.
-- **Who can insert:**
-  - originally just the represented account, for a seat still unclaimed
-    (`user_id is null`) and attributed to them, on a game that's actually
-    finished;
-  - issue #72 (`20260402000000_verified_game_lock.sql`) added a second
-    policy letting a claimed seat's own occupant confirm their own result
-    the same way -- so "verified" now has a real meaning for a normal
-    two-real-account game, not just a solo-entered one.
-- **Shared predicate.** `needsVerification()` (`src/lib/gameLock.ts`,
-  re-exported from `src/lib/queries/games.ts`) answers "does this seat
-  still need it": owned (either way), finished, no verification row yet.
-  It's split into its own module so it's importable from a unit test
-  without pulling in `supabase.ts`, which throws if the Supabase env vars
-  aren't set -- as they deliberately aren't for the plain `npm run test`
-  CI step.
-- **UI.** Used by `SummaryPage` (a "Verify this result" button on a seat
-  the viewer owns, or a read-only "awaiting confirmation" pill for the
-  other seat) and `HistoryPage` (the same button/pill inline per row, via
-  `useVerifySeat`).
-- Verifying a single seat never blocks or changes anything else --
-  Elo/standings/stats already count the game either way. It only records
-  that whoever's behind that seat looked at it and confirmed it's right.
-- **No backfill.** Games solo-entered before this shipped simply show as
-  unverified like any other qualifying game, rather than fabricating a
-  confirmation that was never actually given.
+- **`game_contests`** -- one row per (game, ladder) contested, with the
+  contester, their reason (required, ≤1000 chars) and a status:
+  `pending` → `dismissed` / `withdrawn` / `upheld`. A partial unique index
+  allows one open contest per game per ladder.
+- **Who can contest** (`contest_game` RPC): a seat holder --
+  `is_game_seat_holder()`, i.e. `user_id` *or* `represents_user_id` is
+  the caller -- in a game tagged to at least one ladder. Any game status,
+  any time. It opens a contest on every tagged ladder that doesn't already
+  have one open or an invalidation.
+- **Who can read contests (RLS):** the game's seat holders (so the
+  opponent sees it too) and the contested ladder's admin. Nobody else --
+  a contest is an open question, not a verdict.
+- **Withdraw** (`withdraw_game_contest`): the contester closes their own
+  open contests on a game.
+- **Dismiss** (`dismiss_game_contest`): the ladder admin; optional note.
+- A contested game **still counts** in standings until it's invalidated.
 
-### Locking a fully verified game (issue #72)
+### Invalidations
 
-Once *every* seat has verified (`isGameLocked()` client-side, mirroring
-`is_game_fully_verified()` server-side), the game locks.
+- **`ladder_game_invalidations`** -- (game, ladder) → admin, reason
+  (required), timestamp. Readable by any signed-in user, like the
+  standings themselves.
+- **Its own table, not columns on `game_ladders`:** `set_game_ladders()`
+  replaces a game's tags by delete-then-insert, which would wipe an
+  invalidation stored on the tag (and let a participant clear one by
+  untagging and re-tagging).
+- **`invalidate_ladder_game`** (admin only) inserts the row and closes
+  any open contest on that ladder as `upheld`, with the reason as its
+  note. **`reinstate_ladder_game`** (admin only) deletes it again.
+- **Effect:** `fetchLadderStandings` skips invalidated games entirely (no
+  W/D/L, VP or rating change). `fetchLadderGames` still lists them, with
+  the reason. History and stats are unaffected -- the game still
+  happened.
 
-- **The real security boundary.** Every write policy that lets a
-  participant change a finished game's recorded result gets an added
-  `not is_game_fully_verified(game_id)` clause
-  (`20260402000000_verified_game_lock.sql`). That covers round/secondary
-  scores, primary/secondary objective ticks, secondary draws, Command
-  Points, `game_players` (faction/Force Disposition/army/painted
-  bonus/etc.), and `games` itself (update and delete). The clause is
-  always true, and so a no-op, until a game actually finishes and both
-  sides confirm it. Nothing about the lock lives only in the client.
-- **Not gated (documented scope trim):** retagging a game's ladders and
-  the End of Game layout-variant pick. Neither changes the recorded result
-  itself, so locking them didn't seem worth the added surface for this
-  pass.
+### UI
 
-### Unlocking
+- **`GameContestPanel`** (`src/components/`), on `SummaryPage`: shows any
+  invalidation (with reason and admin), any open contest you can see, a
+  "Withdraw my contest" button for the contester, and "Contest this
+  result" (opens a `ReasonSheet`) for a seat holder while some ladder can
+  still be contested. The admin gets a pointer to the Ladders page.
+- **`LaddersPage`**: the admin's ladder row shows "N contested" even when
+  collapsed; expanded, a `ContestedGames` block lists each open contest
+  with **Invalidate** (required comment) and **Dismiss** (optional note).
+  The game log shows invalidated games struck through with the reason,
+  and a **Reinstate** link for the admin.
+- **`HistoryPage`** tags rows "· Contested" / "· Invalidated".
+- Realtime: `useGameChannel` subscribes to `game_contests` and
+  `ladder_game_invalidations`, so the other player sees a contest land
+  live.
 
-Propose/approve, not a diff-level edit request.
+### What happened to verification and locking
 
-- A **`game_unlock_requests`** table holds a participant's request -- one
-  pending row per game at a time, enforced by a partial unique index.
-- Either the *other* participant, or a creator of any ladder the game's
-  tagged to (`is_ladder_admin_for_game()`, the dispute-resolution
-  override), approves or rejects it.
-- All via security-definer RPCs -- `request_game_unlock` /
-  `approve_game_unlock_request` / `reject_game_unlock_request` /
-  `cancel_game_unlock_request`, all in `src/lib/queries/games.ts`.
-- **Approval's only effect is deleting both seats' verification rows.**
-  That's the entire "unlock": it makes `is_game_fully_verified` false
-  again, and every gated policy drops back to its ordinary participant
-  check. There's no separate "unlocked until when" state anywhere.
-
-### Lock UI
-
-- `GameLockBanner` (`src/components/GameLockBanner.tsx`) is the one UI
-  surface for all of this, shown in both `Scoreboard` (where an edit would
-  otherwise just silently fail to save) and `SummaryPage` (where the
-  confirm-result action itself lives).
-- `HistoryPage` hides its per-row delete button once a row is locked,
-  rather than offering an action that would fail.
+- **Nothing locks any more.** `is_game_fully_verified()` was re-declared
+  (same signature) to always return `false`, which lifts the lock from
+  every write policy that referenced it without re-declaring them.
+- **Kept for released-app compatibility** (see `CLAUDE.md`):
+  `game_player_verifications`, `game_unlock_requests` and their RPCs
+  (`request_game_unlock`, `approve_…`, `reject_…`, `cancel_…`,
+  `is_ladder_admin_for_game`) still exist but nothing in the app reads or
+  writes them. Dropping them is a later "contract" migration.
+- **Known gap:** a native build from before this change would still show
+  the old verify/lock UI and would count invalidated games in standings
+  (it doesn't know about `ladder_game_invalidations`). No native build has
+  been published yet (#125), so in practice this only affects local
+  debug APKs.
 
 ## History and player stats
 
@@ -832,6 +983,35 @@ on the live Scoreboard and the post-game Summary, the waiting room's
     order, confirming who won) -- navigating away isn't what tapping those
     does.
 
+### Ladder rankings on the stats page
+
+`StatsPage` (both `/stats` and `/players/:userId`) has a **Ladder
+rankings** section (`LadderRankings`, `src/features/stats/`) listing every
+ladder the player is a member of -- active ladders first, archived ones
+marked -- with their current rank, rating, ranking type and W/L/D there.
+
+- **Same numbers as the ladder page.** `fetchPlayerLadderRankings`
+  (`src/lib/queries/ladders.ts`) reuses the exact loader behind
+  `fetchLadderStandings` (`loadLadderRatings`), so invalidated games,
+  unattributed seats and Elo vs Glicko-2 are handled identically.
+- **Rank is competition ranking** on the displayed (rounded) rating --
+  players tied on rating share a rank and the card says "tied with N".
+  The ladder page's standings table still numbers rows 1, 2, 3… by
+  position, so two tied players show different numbers there.
+- **Rating-over-time chart** (`RatingChart`, a hand-rolled SVG -- no
+  chart library). `computeRatingHistory` (`src/lib/ladderRank.ts`)
+  replays the ladder once via an `onGame` hook on `computeEloRatings` /
+  `computeGlicko2Ratings` and records the player's rating after each of
+  their own ladder games (other people's games don't move it). Points
+  are evenly spaced per game, not on a time axis; a dashed line marks
+  the starting rating. Hover/drag reads a point out below the chart --
+  rating, change (+/-), result and date.
+- No backend change: ladder membership/standings were already readable
+  by any signed-in user. Query is keyed under `ladder-standings`, so
+  anything that refreshes standings refreshes this too.
+- Only shows once the player has a finished game (the page's empty state
+  comes first otherwise).
+
 ### History: every finished game
 
 History shows every finished game from everyone, via
@@ -856,11 +1036,12 @@ History shows every finished game from everyone, via
   with the two players' names as a smaller, dimmer line underneath --
   History is a browse-all-games view, so which factions played is the
   primary thing being scanned for.
-- **Cancel and Verify** are shown only when the viewer actually holds one
-  of the game's two seats (their own account, or someone they
-  solo-entered on behalf of). Not a framing choice -- just not offering an
-  action that would fail server-side anyway (both are participant-gated
-  via RLS).
+- **Cancel** is shown only when the viewer actually holds one of the
+  game's two seats (their own account, or someone they solo-entered on
+  behalf of). Not a framing choice -- just not offering an action that
+  would fail server-side anyway (it's participant-gated via RLS).
+- **Contested / Invalidated** tags on a row -- see [Contesting and
+  invalidating ladder games](#contesting-and-invalidating-ladder-games).
 - **Filters.** "My games only", Ladder, Faction, and Force Disposition
   are all filters over that one full set (Faction/Force Disposition match
   either seat, so "every game anyone's played as Necrons" works). Like
@@ -989,6 +1170,9 @@ ladder -- not just the viewer's own, same visibility as standings -- most
 recent first, each linking to that game's summary. Collapsed by default,
 nested one level deeper than the ladder row itself, so opening a ladder
 to see its standings doesn't also dump its whole history onto the screen.
+Invalidated games stay in the list, struck through with the admin's
+reason (and a Reinstate link for the admin) -- see [Contesting and
+invalidating ladder games](#contesting-and-invalidating-ladder-games).
 
 ## URL-addressable view state
 
