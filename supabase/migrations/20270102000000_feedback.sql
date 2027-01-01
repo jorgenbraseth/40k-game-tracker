@@ -13,6 +13,10 @@ create table app_admins (
 alter table app_admins enable row level security;
 revoke all on app_admins from anon, authenticated;
 
+-- The app's owner. Does nothing in a database without that account (local dev, CI).
+insert into app_admins (user_id)
+select id from auth.users where id = '255bf620-ddb5-4e30-810b-401cb3afa8dc';
+
 create function is_app_admin()
 returns boolean
 language sql
