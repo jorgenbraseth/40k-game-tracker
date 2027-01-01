@@ -59,6 +59,15 @@ export interface TournamentDetail extends TournamentSummary {
    * them, for the organizer). */
   lists: TournamentList[]
   pairings: TournamentPairing[]
+  /** Ladders this tournament's games count on. */
+  ladders: TournamentLadder[]
+}
+
+export interface TournamentLadder {
+  id: string
+  name: string
+  /** A game counts only if both its players are in the ladder, so these players' games don't. */
+  nonMembers: string[]
 }
 
 export const tournamentKeys = {
@@ -106,21 +115,24 @@ export function useTournaments(userId: string | undefined) {
 }
 
 export async function fetchTournament(id: string, userId: string): Promise<TournamentDetail> {
-  const [tournamentRes, playersRes, listsRes, pairingsRes] = await Promise.all([
+  const [tournamentRes, playersRes, listsRes, pairingsRes, tournamentLaddersRes] = await Promise.all([
     supabase.from('tournaments').select(TOURNAMENT_COLUMNS).eq('id', id).single(),
     supabase.from('tournament_players').select('*').eq('tournament_id', id).order('joined_at'),
     supabase.from('tournament_lists').select('*').eq('tournament_id', id),
     supabase.from('tournament_pairings').select('*').eq('tournament_id', id).order('round').order('table_number'),
+    supabase.from('tournament_ladders').select('ladder_id').eq('tournament_id', id),
   ])
   if (tournamentRes.error) throw tournamentRes.error
   if (playersRes.error) throw playersRes.error
   if (listsRes.error) throw listsRes.error
   if (pairingsRes.error) throw pairingsRes.error
+  if (tournamentLaddersRes.error) throw tournamentLaddersRes.error
 
   const t = tournamentRes.data
   const profileIds = [...new Set([...playersRes.data.map((p) => p.user_id), ...(t.created_by ? [t.created_by] : [])])]
   const gameIds = pairingsRes.data.map((p) => p.game_id).filter((g): g is string => g !== null)
-  const [profilesRes, gamesRes, totalsRes] = await Promise.all([
+  const ladderIds = tournamentLaddersRes.data.map((l) => l.ladder_id)
+  const [profilesRes, gamesRes, totalsRes, laddersRes, ladderMembersRes] = await Promise.all([
     supabase.from('profiles').select('id, display_name, avatar_url').in('id', profileIds),
     gameIds.length
       ? supabase.from('games').select('id, status, outcome').in('id', gameIds)
@@ -128,14 +140,23 @@ export async function fetchTournament(id: string, userId: string): Promise<Tourn
     gameIds.length
       ? supabase.from('game_totals').select('game_id, seat, total_vp').in('game_id', gameIds)
       : Promise.resolve({ data: [], error: null }),
+    ladderIds.length
+      ? supabase.from('ladders').select('id, name').in('id', ladderIds).order('name')
+      : Promise.resolve({ data: [], error: null }),
+    ladderIds.length
+      ? supabase.from('ladder_members').select('ladder_id, user_id').in('ladder_id', ladderIds)
+      : Promise.resolve({ data: [], error: null }),
   ])
   if (profilesRes.error) throw profilesRes.error
   if (gamesRes.error) throw gamesRes.error
   if (totalsRes.error) throw totalsRes.error
+  if (laddersRes.error) throw laddersRes.error
+  if (ladderMembersRes.error) throw ladderMembersRes.error
 
   const profileById = new Map(profilesRes.data.map((p) => [p.id, p]))
   const gameById = new Map((gamesRes.data ?? []).map((g) => [g.id, g]))
   const vpBySeat = new Map((totalsRes.data ?? []).map((v) => [`${v.game_id}:${v.seat}`, v.total_vp]))
+  const ladderMembership = new Set((ladderMembersRes.data ?? []).map((m) => `${m.ladder_id}:${m.user_id}`))
 
   return {
     ...toSummary(t, playersRes.data.map((p) => p.user_id), userId),
@@ -178,6 +199,13 @@ export async function fetchTournament(id: string, userId: string): Promise<Tourn
         player2Vp: p.player2_vp ?? (game ? (vpBySeat.get(`${game.id}:2`) ?? 0) : null),
       }
     }),
+    ladders: (laddersRes.data ?? []).map((l) => ({
+      id: l.id,
+      name: l.name,
+      nonMembers: playersRes.data
+        .filter((p) => !ladderMembership.has(`${l.id}:${p.user_id}`))
+        .map((p) => profileById.get(p.user_id)?.display_name ?? 'Unknown player'),
+    })),
   }
 }
 
@@ -327,6 +355,12 @@ export const useReportTournamentResult = () =>
       p_player1_vp: input.player1Vp,
       p_player2_vp: input.player2Vp,
     })
+    if (error) throw error
+  })
+
+export const useSetTournamentLadders = (id: string) =>
+  useTournamentMutation(async (ladderIds: string[]) => {
+    const { error } = await supabase.rpc('set_tournament_ladders', { p_tournament_id: id, p_ladder_ids: ladderIds })
     if (error) throw error
   })
 

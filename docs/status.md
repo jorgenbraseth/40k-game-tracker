@@ -1222,6 +1222,26 @@ to the earlier tag-style tournaments, which were removed in
   organizer can change it. A game that was ended early has no winner, so
   it needs a score entered.
 
+### Tournament games on ladders
+
+`20270101000000_tournament_ladders.sql`, `TournamentLadders.tsx`.
+
+- `tournament_ladders` holds the organizer's pick, set through
+  `set_tournament_ladders`. They can only add ladders they're a member of.
+- **Which games count:** those where both players are members of the
+  ladder. The organizer sees who isn't. Someone who joins the ladder later
+  is included from their next game on; re-picking the ladder adds the
+  earlier ones.
+- **Tracked games** are tagged in `game_ladders` when they're started. A
+  player can take one off again, and it stays off unless the organizer
+  changes the ladders.
+- **Entered scores** have no game to tag, so a completed one is made from
+  the score (`tournament_pairings.ladder_game_id`, `is_retroactive`). It
+  also shows up in both players' history. Correcting the result updates
+  it; taking the tournament off the ladder deletes it.
+- Correcting the result of a *completed tracked* game only changes the
+  tournament. On the ladder the game itself is what counts.
+
 ### Not there yet
 
 - The page polls every 15 seconds rather than using Realtime.
