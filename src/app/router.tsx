@@ -1,6 +1,7 @@
 import { createBrowserRouter } from 'react-router-dom'
 import { AuthCallback } from '@/features/auth/AuthCallback'
 import { LandingPage } from '@/features/auth/LandingPage'
+import { FeedbackPage } from '@/features/feedback/FeedbackPage'
 import { GamePage } from '@/features/game/GamePage'
 import { SummaryPage } from '@/features/game/SummaryPage'
 import { HistoryPage } from '@/features/history/HistoryPage'
@@ -47,6 +48,7 @@ export const router = createBrowserRouter([
           { path: '/stats', element: <StatsPage /> },
           { path: '/players/:userId', element: <StatsPage /> },
           { path: '/profile', element: <ProfilePage /> },
+          { path: '/feedback', element: <FeedbackPage /> },
         ],
       },
     ],

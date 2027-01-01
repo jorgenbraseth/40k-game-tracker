@@ -42,6 +42,7 @@ working in production, both on the web and in the Android app.
 - [History and player stats](#history-and-player-stats)
 - [Ladders](#ladders)
 - [Tournaments](#tournaments)
+- [Feedback](#feedback)
 - [URL-addressable view state](#url-addressable-view-state)
 - [Installable PWA](#installable-pwa)
 
@@ -1251,6 +1252,35 @@ to the earlier tag-style tournaments, which were removed in
   organizer corrects the result instead.
 - The Android app only gets the Tournaments pages with its next release.
   Until then its users can take part through the website.
+
+## Feedback
+
+**Sending.** `FeedbackSheet` opens from "Send feedback" in the footer and
+in the phone menu. `submit_feedback` stores the message with the page
+(`feedbackPage.ts` strips invite codes), the build (`APP_VERSION`: build
+date and commit, set in `vite.config.ts`) and web/app. Limited to 20 a
+day per account. Android users get it with the first release built after
+this.
+
+**Reading.** `/feedback` lists everything, filtered with `?status=`
+(**replaces**). It's for accounts in `app_admins`, which can't be read or
+changed through the API: add a row with a migration or the SQL editor.
+RLS enforces this; the page and its footer link just follow
+`is_app_admin()`.
+
+**Access key.** The same page creates a key that lets Claude sessions
+read and triage feedback (see
+[development.md](./development.md#reading-user-feedback)).
+
+- It works only with `read_feedback`, which leaves out the sender, and
+  `triage_feedback`, which sets a status and a note.
+- It's sent as an `X-Feedback-Key` header. Only its SHA-256 hash is
+  stored, it's shown once, and making a new one replaces the old.
+
+**Not there yet.** No replies to senders, and no notification when new
+feedback arrives.
+
+Migration: `20270102000000_feedback.sql`.
 
 ## URL-addressable view state
 

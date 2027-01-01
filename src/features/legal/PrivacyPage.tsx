@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { BrandLogo } from '@/components/BrandLogo'
 
 const REPO_URL = 'https://github.com/jorgenbraseth/40k-game-tracker'
-const LAST_UPDATED = 'September 21, 2026'
+const LAST_UPDATED = 'January 1, 2027'
 
 /**
  * Public, unauthenticated route (see router.tsx -- outside ProtectedRoute, same as LandingPage)
@@ -60,6 +60,10 @@ export function PrivacyPage() {
             scores and objectives, which ladders a game is tagged to, and the army list you submit
             to a tournament.
           </p>
+          <p>
+            <strong className="text-paper">Feedback you send.</strong> Your message, along with the
+            page you were on, your app version, and whether you used the web or the Android app.
+          </p>
         </section>
 
         <section className="flex flex-col gap-2">
@@ -81,6 +85,10 @@ export function PrivacyPage() {
             the tournament starts. After that, any signed-in user can see it, along with the
             pairings and results.
           </p>
+          <p>
+            Feedback is never shown to other players. The developer can see it together with your
+            display name.
+          </p>
         </section>
 
         <section className="flex flex-col gap-2">
@@ -91,13 +99,21 @@ export function PrivacyPage() {
             </a>{' '}
             hosts this app's account system, database, file storage (profile photos), and realtime
             sync -- it's the only backend this app has, and the only third party with access to
-            your data, acting solely on this app's instructions to run the service. There is no
+            your account and games, acting solely on this app's instructions to run the service. There is no
             advertising, no analytics or tracking beyond that, and your data is never sold.
           </p>
           <p>
-            The one exception: if you paste a NewRecruit army-list link to auto-fill your faction,
+            One exception: if you paste a NewRecruit army-list link to auto-fill your faction,
             that link (nothing else -- no account info) is sent to newrecruit.eu's own public page
             to read the faction name back off it.
+          </p>
+          <p>
+            Feedback is also read by Claude, an AI assistant made by{' '}
+            <a href="https://www.anthropic.com" className="text-gold underline">
+              Anthropic
+            </a>
+            , which helps the developer fix and improve the app. It gets the message and the details
+            sent with it, but not your name, email address, or account.
           </p>
         </section>
 

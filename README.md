@@ -38,6 +38,8 @@ history, stats and optional ranked ladders.
 - **Tournaments.** Players join with a code and submit army lists; both
   lock when the organizer starts the event. Optional automatic Swiss
   pairings, standings, and every game opens in the normal tracker.
+- **Feedback.** Anyone signed in can report a bug or suggest an idea
+  from inside the app.
 - **Themes.** Fifteen themes (the original grimdark plus fourteen factions), each in light and dark.
 - **Installable.** Works as a PWA today. An Android app-store build is in
   progress.

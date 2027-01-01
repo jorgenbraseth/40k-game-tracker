@@ -30,6 +30,7 @@ There is no separate "solo mode" -- every game works the same way:
 - [History and stats](#history-and-stats)
 - [Ladders](#ladders)
 - [Tournaments](#tournaments)
+- [Feedback](#feedback)
 - [Phone-first, installable, and native apps](#phone-first-installable-and-native-apps)
 - [Out of scope](#out-of-scope)
 
@@ -603,6 +604,22 @@ Points -- also the Event Companion's order.
 
 **Dropping out.** A player can drop (or be dropped) mid-event. They're no
 longer paired, but their played games still count.
+
+## Feedback
+
+**Anyone signed in can send feedback from inside the app**, in a few
+seconds and without another account: pick bug, idea or other, and write
+a message. The page they were on and their app version come along
+automatically.
+
+**Only the developer can read it**, on a private page, and can mark each
+item planned, done or dismissed.
+
+**The developer's AI assistant can read it directly** and work on it
+without someone passing messages along. That access covers feedback and
+nothing else, and it doesn't include who sent what.
+
+Senders don't get a reply in the app.
 
 ## Phone-first, installable, and native apps
 
