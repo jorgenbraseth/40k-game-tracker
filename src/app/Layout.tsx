@@ -3,7 +3,9 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { BrandLogo } from '@/components/BrandLogo'
 import { Sheet } from '@/components/Sheet'
 import { useAuth } from '@/features/auth/AuthProvider'
+import { FeedbackSheet } from '@/features/feedback/FeedbackSheet'
 import { clsx } from '@/lib/clsx'
+import { useIsAppAdmin } from '@/lib/queries/feedback'
 import { supabase } from '@/lib/supabase'
 import { OfflineBanner } from './OfflineBanner'
 import { UpdatePrompt } from './UpdatePrompt'
@@ -26,6 +28,8 @@ const navItems = [
 export function Layout() {
   const { user } = useAuth()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [feedbackOpen, setFeedbackOpen] = useState(false)
+  const { data: isAppAdmin } = useIsAppAdmin(user?.id)
   // Home already renders the same crest full-size as its own hero -- a second, small copy of it
   // up here would just be redundant, so the header drops its own logo there and lets the nav (or,
   // on mobile, the hamburger) sit alone against the right edge instead.
@@ -123,6 +127,25 @@ export function Layout() {
         since nothing reserves that extra space in the page's total scrollable height.
       */}
       <footer className="mx-auto w-full max-w-3xl border-t border-veil-strong px-4 pt-4 pb-[calc(1rem+var(--safe-inset-bottom))] text-center text-xs text-paper/40">
+        {user && (
+          <div className="mb-3 flex justify-center gap-2 text-sm">
+            <button
+              type="button"
+              onClick={() => setFeedbackOpen(true)}
+              className="min-h-11 rounded-lg border border-veil-strong px-4 font-medium text-paper/70 hover:bg-veil hover:text-paper"
+            >
+              Send feedback
+            </button>
+            {isAppAdmin && (
+              <Link
+                to="/feedback"
+                className="flex min-h-11 items-center rounded-lg px-4 font-medium text-paper/70 hover:bg-veil hover:text-paper"
+              >
+                Read feedback
+              </Link>
+            )}
+          </div>
+        )}
         Unofficial fan project. Not affiliated with, endorsed, sponsored, or specifically approved
         by Games Workshop Limited. Warhammer 40,000 is a trademark of Games Workshop Limited.{' '}
         <Link to="/privacy" className="underline hover:text-paper/60">
@@ -152,15 +175,26 @@ export function Layout() {
               type="button"
               onClick={() => {
                 setMenuOpen(false)
-                supabase.auth.signOut()
+                setFeedbackOpen(true)
               }}
               className="mt-2 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-paper/70 hover:bg-veil hover:text-paper"
+            >
+              Send feedback
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMenuOpen(false)
+                supabase.auth.signOut()
+              }}
+              className="rounded-lg px-3 py-2.5 text-left text-sm font-medium text-paper/70 hover:bg-veil hover:text-paper"
             >
               Sign out
             </button>
           </nav>
         </Sheet>
       )}
+      {user && <FeedbackSheet open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />}
     </div>
   )
 }

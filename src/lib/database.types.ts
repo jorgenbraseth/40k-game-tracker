@@ -34,6 +34,8 @@ export type Theme =
   | 'spacewolves'
   | 'necrons'
   | 'chaosknight'
+export type FeedbackKind = 'bug' | 'idea' | 'other'
+export type FeedbackStatus = 'new' | 'planned' | 'done' | 'dismissed'
 export type ColorMode = 'light' | 'dark' | 'system'
 
 export interface Database {
@@ -570,6 +572,25 @@ export interface Database {
         Update: Partial<Database['public']['Tables']['secondary_objective_ticks']['Row']>
         Relationships: []
       }
+      feedback: {
+        Row: {
+          id: string
+          user_id: string
+          created_at: string
+          kind: FeedbackKind
+          message: string
+          page: string | null
+          app_version: string | null
+          platform: string | null
+          status: FeedbackStatus
+          note: string | null
+          updated_at: string
+        }
+        // Written only through submit_feedback / triage_feedback.
+        Insert: Partial<Database['public']['Tables']['feedback']['Row']>
+        Update: Partial<Database['public']['Tables']['feedback']['Row']>
+        Relationships: []
+      }
     }
     Views: {
       game_totals: {
@@ -798,6 +819,21 @@ export interface Database {
       set_tournament_finished: {
         Args: { p_tournament_id: string; p_finished: boolean }
         Returns: undefined
+      }
+      is_app_admin: { Args: Record<string, never>; Returns: boolean }
+      submit_feedback: {
+        Args: { p_kind: FeedbackKind; p_message: string; p_page?: string; p_app_version?: string; p_platform?: string }
+        Returns: undefined
+      }
+      triage_feedback: {
+        Args: { p_id: string; p_status: FeedbackStatus; p_note?: string }
+        Returns: undefined
+      }
+      create_feedback_key: { Args: Record<string, never>; Returns: string }
+      revoke_feedback_key: { Args: Record<string, never>; Returns: undefined }
+      feedback_key_info: {
+        Args: Record<string, never>
+        Returns: Array<{ created_at: string; last_used_at: string | null }>
       }
     }
     Enums: Record<string, never>
