@@ -592,6 +592,12 @@ enters the final score. The organizer can enter or correct any result.
 When the round closes its results are fixed, so editing an old game
 doesn't change the event.
 
+**Counting on a ladder.** The organizer can pick one or more ladders for
+the tournament, at any point. Every game between two members of a ladder
+then counts there too, whether it was tracked live or only got a final
+score. Picking a ladder late includes the games already played. Players
+can still put a tracked game on a ladder themselves.
+
 **Standings.** Record, then opponents' win record, then total Victory
 Points -- also the Event Companion's order.
 

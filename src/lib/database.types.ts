@@ -316,6 +316,16 @@ export interface Database {
           result: 'player1' | 'player2' | 'draw' | null
           player1_vp: number | null
           player2_vp: number | null
+          ladder_game_id: string | null
+        }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
+      tournament_ladders: {
+        Row: {
+          tournament_id: string
+          ladder_id: string
         }
         Insert: never
         Update: never
@@ -779,6 +789,10 @@ export interface Database {
       }
       report_tournament_result: {
         Args: { p_pairing_id: string; p_player1_vp: number; p_player2_vp: number }
+        Returns: undefined
+      }
+      set_tournament_ladders: {
+        Args: { p_tournament_id: string; p_ladder_ids: string[] }
         Returns: undefined
       }
       set_tournament_finished: {

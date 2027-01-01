@@ -22,6 +22,7 @@ import {
 } from '@/lib/queries/tournaments'
 import { showToast } from '@/lib/toast'
 import { Panel } from './Panel'
+import { TournamentLadders } from './TournamentLadders'
 
 function InvitePanel({ tournament, isOrganizer }: { tournament: TournamentDetail; isOrganizer: boolean }) {
   const code = useTournamentInviteCode(tournament.id, true)
@@ -321,6 +322,7 @@ export function TournamentSignup({ tournament, userId }: { tournament: Tournamen
       {isOrganizer && (
         <>
           <SettingsPanel tournament={tournament} />
+          <TournamentLadders tournament={tournament} userId={userId} />
           <Button type="button" fullWidth disabled={blocked !== null} onClick={() => setStartOpen(true)}>
             {blocked ?? 'Start tournament'}
           </Button>

@@ -24,7 +24,7 @@ export interface GameDetail {
   /** Name and admin (creator) of each ladder in ladderIds -- for labelling contests and
    * invalidations, and for knowing whether the viewer is the admin who resolves them. */
   ladders: Array<{ id: string; name: string; createdBy: string | null }>
-  /** Set when this is a tournament round's game (tournament_pairings.game_id) -- each seat's
+  /** Set when this is a tournament round's game (tournament_pairings.game_id or ladder_game_id) -- each seat's
    * faction, Force Disposition and list then come from the locked tournament list. */
   tournament: { id: string; name: string; round: number } | null
   /** Display names by user id for everyone fetched above -- seats, contesters, and admins who
@@ -92,7 +92,11 @@ export async function fetchGameDetail(gameId: string): Promise<GameDetail> {
     supabase.from('game_ladders').select('ladder_id').eq('game_id', gameId),
     supabase.from('game_contests').select('*').eq('game_id', gameId).eq('status', 'pending').order('created_at'),
     supabase.from('ladder_game_invalidations').select('*').eq('game_id', gameId),
-    supabase.from('tournament_pairings').select('tournament_id, round').eq('game_id', gameId).maybeSingle(),
+    supabase
+      .from('tournament_pairings')
+      .select('tournament_id, round')
+      .or(`game_id.eq.${gameId},ladder_game_id.eq.${gameId}`)
+      .maybeSingle(),
   ])
 
   if (gameRes.error) throw gameRes.error

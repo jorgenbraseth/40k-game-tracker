@@ -10,6 +10,7 @@ import {
   useSetTournamentFinished,
   useTournament,
 } from '@/lib/queries/tournaments'
+import { TournamentLadders } from './TournamentLadders'
 import { TournamentLists } from './TournamentLists'
 import { TournamentRounds } from './TournamentRounds'
 import { TournamentSignup } from './TournamentSignup'
@@ -58,6 +59,11 @@ export function TournamentPage() {
           · Pairings: {PAIRING_MODE_LABELS[tournament.pairingMode]}
           {tournament.organizerName && ` · Run by ${tournament.organizerName}`}
         </p>
+        {tournament.ladders.length > 0 && (
+          <p className="mt-0.5 text-xs text-paper/50">
+            Games count on {tournament.ladders.map((l) => l.name).join(', ')}
+          </p>
+        )}
       </div>
 
       {tournament.status === 'signup' ? (
@@ -82,6 +88,7 @@ export function TournamentPage() {
           {view === 'rounds' && <TournamentRounds tournament={tournament} userId={user.id} />}
           {view === 'standings' && <TournamentStandings tournament={tournament} />}
           {view === 'lists' && <TournamentLists tournament={tournament} userId={user.id} />}
+          {isOrganizer && view === 'rounds' && <TournamentLadders tournament={tournament} userId={user.id} />}
         </>
       )}
 
